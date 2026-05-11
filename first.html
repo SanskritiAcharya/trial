@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>List Manager work</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0ece4;
+      --card: #fff9f0;
+      --ink: #1a1208;
+      --accent: #e85d04;
+      --accent2: #f48c06;
+      --muted: #8a7e6e;
+      --border: #d6cfc2;
+      --hover-bg: #fff1dc;
+      --danger: #c1121f;
+      --shadow: 3px 3px 0px #1a1208;
+      --radius: 4px;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 80px;
+      background-image: repeating-linear-gradient(
+        0deg, transparent, transparent 39px, var(--border) 39px, var(--border) 40px
+      );
+    }
+
+    header { text-align: center; margin-bottom: 32px; }
+
+    h1 {
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      font-weight: 700;
+      letter-spacing: -2px;
+      color: var(--ink);
+      text-transform: uppercase;
+      line-height: 1;
+      position: relative;
+      display: inline-block;
+    }
+
+    h1::after {
+      content: '';
+      position: absolute;
+      bottom: -4px; left: 0; right: 0;
+      height: 4px;
+      background: var(--accent);
+    }
+
+    #item-count {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 14px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    #item-count span { color: var(--accent); font-weight: 700; }
+
+    .card {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 540px;
+      padding: 24px;
+    }
+
+    .input-row { display: flex; gap: 8px; margin-bottom: 14px; }
+
+    input[type="text"] {
+      flex: 1;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      padding: 10px 14px;
+      border: 2px solid var(--ink);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--ink);
+      outline: none;
+      transition: box-shadow .15s;
+    }
+
+    input[type="text"]:focus { box-shadow: 3px 3px 0 var(--accent); }
+    input[type="text"]::placeholder { color: var(--muted); }
+
+    button {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border: 2px solid var(--ink);
+      border-radius: var(--radius);
+      transition: transform .1s, box-shadow .1s;
+    }
+
+    button:active { transform: translate(2px, 2px); box-shadow: none !important; }
+
+    #add-btn {
+      padding: 10px 16px;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+
+    #add-btn:hover { background: var(--accent2); box-shadow: 4px 4px 0 var(--ink); }
+
+    #clear-btn {
+      width: 100%;
+      padding: 12px;
+      background: var(--ink);
+      color: var(--bg);
+      box-shadow: var(--shadow);
+      margin-top: 16px;
+      letter-spacing: 2px;
+    }
+
+    #clear-btn:hover { background: var(--danger); box-shadow: 4px 4px 0 var(--ink); }
+    #clear-btn:disabled { opacity: .35; cursor: not-allowed; background: var(--muted); box-shadow: none; }
+
+    #item-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 10px;
+    }
+
+    #item-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.83rem;
+      color: var(--ink);
+      transition: background .15s, border-color .15s;
+      cursor: default;
+    }
+
+    #item-list li .remove-btn {
+      padding: 5px 10px;
+      background: transparent;
+      color: var(--danger);
+      border-color: var(--danger);
+      font-size: 0.7rem;
+      box-shadow: 2px 2px 0 var(--danger);
+      flex-shrink: 0;
+      margin-left: 12px;
+    }
+
+    #item-list li .remove-btn:hover { background: var(--danger); color: #fff; }
+
+    .item-text { flex: 1; word-break: break-word; }
+
+    #no-results {
+      display: none;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 20px 0;
+      letter-spacing: 1px;
+    }
+
+    /* MODAL */
+    #modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(26,18,8,.55);
+      backdrop-filter: blur(3px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #modal-overlay.visible { display: flex; animation: fadeIn .25s ease; }
+
+    #modal {
+      background: var(--card);
+      border: 3px solid var(--ink);
+      box-shadow: 6px 6px 0 var(--ink);
+      border-radius: var(--radius);
+      padding: 40px 36px 32px;
+      max-width: 380px;
+      width: 90%;
+      text-align: center;
+      position: relative;
+      animation: slideUp .3s ease;
+    }
+
+    #modal h2 {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.4;
+      margin-bottom: 12px;
+    }
+
+    #modal p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    #modal-close {
+      position: absolute;
+      top: 12px; right: 14px;
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      color: var(--muted);
+      box-shadow: none;
+      padding: 4px 8px;
+    }
+
+    #modal-close:hover { color: var(--ink); }
+
+    #modal-dismiss {
+      padding: 11px 28px;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: var(--shadow);
+    }
+
+    #modal-dismiss:hover { background: var(--accent2); }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      top: 20px; right: 20px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 12px 18px;
+      background: var(--ink);
+      color: var(--bg);
+      border: 2px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--accent);
+      border-radius: var(--radius);
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: opacity .2s, transform .2s;
+      z-index: 200;
+    }
+
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+    @keyframes slideUp { from { transform: translateY(24px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+
+    li.adding { animation: itemIn .2s ease forwards; }
+    @keyframes itemIn {
+      from { opacity: 0; transform: translateX(-12px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    li.removing { animation: itemOut .2s ease forwards; }
+    @keyframes itemOut {
+      from { opacity: 1; transform: translateX(0); }
+      to   { opacity: 0; transform: translateX(12px); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MODAL -->
+  <div id="modal-overlay">
+    <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button id="modal-close" aria-label="Close modal">&#x2715;</button>
+      <h2 id="modal-title">Welcome to our<br>List Manager</h2>
+      <p>Add, search, and remove items with ease. Let's get organised.</p>
+      <button id="modal-dismiss">Get Started</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- HEADER -->
+  <header>
+    <h1>List Manager</h1>
+    <p id="item-count">Total Items: <span id="count">0</span></p>
+  </header>
+
+  <!-- MAIN CARD -->
+  <div class="card">
+    <div class="input-row">
+      <input type="text" id="search-input" placeholder="Search items..." aria-label="Search items" />
+    </div>
+    <div class="input-row">
+      <input type="text" id="new-item-input" placeholder="Enter new item..." aria-label="New item" />
+      <button id="add-btn">Add Item</button>
+    </div>
+    <ul id="item-list" aria-label="Item list"></ul>
+    <p id="no-results">No results found.</p>
+    <button id="clear-btn" disabled>Clear All Items</button>
+  </div>
+
+  <script>
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalClose   = document.getElementById('modal-close');
+    const modalDismiss = document.getElementById('modal-dismiss');
+    const toast        = document.getElementById('toast');
+    const countEl      = document.getElementById('count');
+    const searchInput  = document.getElementById('search-input');
+    const newItemInput = document.getElementById('new-item-input');
+    const addBtn       = document.getElementById('add-btn');
+    const itemList     = document.getElementById('item-list');
+    const clearBtn     = document.getElementById('clear-btn');
+    const noResults    = document.getElementById('no-results');
+
+    // TOAST
+    let toastTimer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    // WELCOME MODAL — fires once after 1s
+    window.addEventListener('load', () => {
+      setTimeout(() => modalOverlay.classList.add('visible'), 1000);
+    }, { once: true });
+
+    function closeModal() { modalOverlay.classList.remove('visible'); }
+    modalClose.addEventListener('click', closeModal);
+    modalDismiss.addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+
+    // COUNT
+    function updateCount() {
+      const total = itemList.querySelectorAll('li').length;
+      countEl.textContent = total;
+      clearBtn.disabled = total === 0;
+    }
+
+    // ADD ITEM
+    function addItem() {
+      const text = newItemInput.value.trim();
+      if (!text) return;
+
+      const li = document.createElement('li');
+      li.classList.add('adding');
+
+      const span = document.createElement('span');
+      span.className = 'item-text';
+      span.textContent = text;
+
+      const btn = document.createElement('button');
+      btn.className = 'remove-btn';
+      btn.textContent = 'Remove';
+      btn.dataset.action = 'remove';
+      btn.setAttribute('aria-label', 'Remove ' + text);
+
+      li.appendChild(span);
+      li.appendChild(btn);
+      itemList.appendChild(li);
+
+      newItemInput.value = '';
+      newItemInput.focus();
+      updateCount();
+      showToast('Item added!');
+      applySearchFilter();
+    }
+
+    addBtn.addEventListener('click', addItem);
+    newItemInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addItem(); });
+
+    // REMOVE + HOVER via EVENT DELEGATION on <ul>
+    itemList.addEventListener('click', (e) => {
+      if (e.target.dataset.action === 'remove') {
+        const li = e.target.closest('li');
+        li.classList.add('removing');
+        li.addEventListener('animationend', () => {
+          li.remove();
+          updateCount();
+          showToast('Item removed!');
+          applySearchFilter();
+        }, { once: true });
+      }
+    });
+
+    itemList.addEventListener('mouseover', (e) => {
+      const li = e.target.closest('li');
+      if (li) li.style.background = 'var(--hover-bg)';
+    });
+
+    itemList.addEventListener('mouseout', (e) => {
+      const li = e.target.closest('li');
+      if (li) li.style.background = '';
+    });
+
+    // CLEAR ALL
+    clearBtn.addEventListener('click', () => {
+      itemList.innerHTML = '';
+      updateCount();
+      showToast('All items cleared!');
+      noResults.style.display = 'none';
+    });
+
+    // DEBOUNCE
+    function debounce(fn, delay) {
+      let timer;
+      return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), delay);
+      };
+    }
+
+    // SEARCH / FILTER (debounced 500ms)
+    function applySearchFilter() {
+      const term = searchInput.value.trim().toLowerCase();
+      const items = itemList.querySelectorAll('li');
+      let visible = 0;
+      items.forEach(li => {
+        const text = li.querySelector('.item-text').textContent.toLowerCase();
+        const match = text.includes(term);
+        li.style.display = match ? '' : 'none';
+        if (match) visible++;
+      });
+      noResults.style.display = (items.length > 0 && visible === 0) ? 'block' : 'none';
+    }
+
+    searchInput.addEventListener('input', debounce(applySearchFilter, 500));
+  </script>
+</body>
+</html>
